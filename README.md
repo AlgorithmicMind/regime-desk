@@ -1,6 +1,9 @@
 # `regime-desk`
 
-**Auditable Multi-Agent Market Regime & Risk Committee Copilot** combining strict point-in-time (PIT) quantitative ML ([`regimelab`](https://pypi.org/project/regimelab/)) with a LangGraph state machine, hybrid PIT policy RAG, SQLite multi-turn memory, cost-aware model routing, and a zero-token deterministic risk verification gate.
+[![CI](https://github.com/AlgorithmicMind/regime-desk/actions/workflows/ci.yml/badge.svg)](https://github.com/AlgorithmicMind/regime-desk/actions/workflows/ci.yml)
+![Python 3.12+](https://img.shields.io/badge/python-3.12%2B-blue)
+
+**Auditable Multi-Agent Market Regime & Risk Committee Copilot** combining strict point-in-time (PIT) quantitative ML ([`regimelab`](https://pypi.org/project/regimelab/)) with a LangGraph state machine. Every allocation memo is grounded in bi-temporal policy RAG and verified by a $0 deterministic Python Risk Auditor before release.
 
 ---
 
@@ -42,10 +45,10 @@ flowchart TD
 
 ### Core Capabilities
 
-- **Clean Quantitative Separation:** `regimelab>=0.5.1` runs as a PyPI dependency exposing three cached, read-only tools (`get_regime_telemetry`, `compare_regime_models`, `simulate_allocation_stress`) over deterministic synthetic and Parquet outage/correlation-break panels.
-- **Point-in-Time Hybrid RAG:** `BM25Okapi` + L2-normalized TF-IDF cosine + Reciprocal Rank Fusion behind `Protocol VectorEncoder`, strictly filtered to `effective_date <= asof_date`, protected by indirect prompt-injection sanitization (`sanitize_or_flag`) and `<untrusted_policy_excerpt>` XML isolation, with calibrated abstention on out-of-scope queries.
-- **Zero-Token Verification Gate (`I1`–`I8` + Editorial):** validates PIT causality, universe (`SPY`/`TLT`/`GLD`/`CASH`), regime- and version-aware caps (`POL-RISK-001` pre-2019 vs `POL-RISK-002` post-2019, `POL-CORR-001` correlation break, `POL-DATA-001` staleness, `POL-MOD-001` entropy/disagreement), `CitedClaim` exact grounding, adaptive rounding tolerance + `SIGN_CONTRADICTION` detection on prose numbers, citation validity, and warning disclosures.
-- **Cost-Aware Routing & Memory:** routes calm clear states to `gemini-3.5-flash-lite` and escalates stress, staleness, correlation breakdown, or cross-model disagreement to `gemini-4-hydrogen`; persists thread continuity in `SqliteSaver` (`follow_up` reuses `quant_bundle` with zero `regimelab` recomputation) and audited decisions in SQLite `EpisodicMemoryStore`.
+- **Clean Quantitative Separation:** `regimelab>=0.5.1` exposes three cached, read-only tools (`get_regime_telemetry`, `compare_regime_models`, `simulate_allocation_stress`) over deterministic synthetic and Parquet outage/correlation panels (plus opt-in live Yahoo Finance).
+- **Bi-Temporal Hybrid RAG:** `BM25Okapi` + L2 TF-IDF cosine + RRF (`Protocol VectorEncoder`), filtered to `effective_date <= asof_date < superseded_date` (blocking `PIT_SUPERSEDED_POLICY_LEAK`), with prompt-injection sanitization and `<untrusted_policy_excerpt>` isolation.
+- **Zero-Token Verification Gate (`I1`–`I8` + Editorial):** enforces PIT causality, universe limits (`POL-RISK-001`/`002`, `POL-CORR-001`, `POL-DATA-001`, `POL-MOD-001`), exact `CitedClaim` grounding, adaptive rounding + `SIGN_CONTRADICTION` checks, and abstention rules.
+- **Cost-Aware Routing & Memory:** routes calm regimes to `gemini-3.5-flash-lite` and escalates stress, staleness, or disagreement to `gemini-4-hydrogen`; persists thread state in `SqliteSaver` (`follow_up` reuses `quant_bundle`) and decisions in `EpisodicMemoryStore`.
 
 ---
 
@@ -70,9 +73,9 @@ uv run --extra llm uvicorn regime_desk.api:app --host 127.0.0.1 --port 8000
 ```
 
 Endpoints:
-- `GET /health` — readiness & active provider metadata (zero secret exposure).
-- `POST /v1/analyze` — validated committee memo or `research_brief` execution with `thread_id` support.
-- `GET /v1/threads/{thread_id}` — inspect persisted `SqliteSaver` checkpoint state (`200` / `404`).
+- `GET /health`: readiness & active provider metadata (zero secret exposure).
+- `POST /v1/analyze`: validated committee memo or `research_brief` execution with `thread_id` support.
+- `GET /v1/threads/{thread_id}`: inspect persisted `SqliteSaver` checkpoint state (`200` / `404`).
 
 To enable live Gemini calls (via official `google-genai` SDK, accounting for `prompt_token_count`, `candidates_token_count`, and `thoughts_token_count`):
 
@@ -85,9 +88,24 @@ uv run --extra llm regime-desk eval --live
 Optional live Yahoo Finance market telemetry (`--profile yahoo` uses a 6-year trailing window ending at `--asof`; `pytest`, `evals`, and CI remain 100% deterministic offline):
 
 ```bash
-# Set REGIME_DESK_MAX_COST_USD=0.10 when combining frontier analysis with research_brief
+# Optional: raise REGIME_DESK_MAX_COST_USD=0.10 to allow frontier self-repair + research_brief
 uv run --extra llm regime-desk analyze --asof 2026-11-29 --profile yahoo --format research_brief --live
 ```
+
+<details>
+<summary>Sample live run output (2026-11-29, Yahoo Finance + Gemini, PASS 30/30 grounded)</summary>
+
+- **Resolved session:** `2026-11-27` (`asof_not_in_panel` disclosed cleanly) | **Regime:** `RISK_OFF` | **Action:** `rebalance`
+- **Target weights:** `SPY 0%` / `TLT 30%` / `GLD 20%` / `CASH 50%` (cited `POL-RISK-002#c1`, `POL-DATA-001#c1`, `POL-MOD-001#c2`, `POL-EDIT-001#c1/#c2`; repealed `POL-RISK-001` excluded)
+- **Auditor & Cost:** `PASS` (`30/30` grounded numbers, `5` citations) | **Cost:** `$0.0403` (`13,706` tokens)
+
+> **Institutional Market Research Note: RISK_OFF Regime Rebalance**
+>
+> Under the RISK_OFF regime assessment for session date 2026-11-27, primary HMM telemetry indicates a confidence of 1.0000, risk_off_mass of 1.0000, and normalised_entropy of 0.0007. Supporting feature telemetry shows absorption_delta at 1.0307, vix_term_spread at 0.0004, defensive_correlation at 0.1775, and spy_tlt_corr at -0.2026. Cross-model comparison notes a disagreement with GMM which reports NEUTRAL_TRANSITION. The committee recommends rebalancing portfolio weights to SPY 0.00, TLT 0.30, GLD 0.20, and CASH 0.50.
+>
+> *Institutional Research Note Disclaimer: Regime classifications and model diagnostics are model-based research indicators rather than personalized investment advice and do not guarantee future performance.*
+
+</details>
 
 ---
 
@@ -130,20 +148,21 @@ Evaluation strictly separates **real deterministic component metrics** (`HybridP
 ### 4. Live Gemini Benchmark (`regime-desk eval --live`)
 
 <!-- LIVE_BENCHMARK_START -->
-Executed live against `gemini-3.5-flash-lite` (`light`) and `gemini-4-hydrogen` (`frontier`) across all 12 golden cases (including `thoughts_token_count` cost accounting; full trace in [evals/live_benchmark.json](evals/live_benchmark.json)):
+Executed live under the default **`$0.05` cost budget** (`REGIME_DESK_MAX_COST_USD=0.05`) against `gemini-3.5-flash-lite` (`light`) and `gemini-4-hydrogen` (`frontier`) across all 12 golden cases (including `thoughts_token_count` cost accounting; full trace in [evals/live_benchmark.json](evals/live_benchmark.json)):
 
 | Metric | Measured Live Result |
 | :--- | :--- |
 | Cases Evaluated | **12** (11 passed cleanly, 1 routed to `safe_fallback`) |
 | Tier Routing Accuracy (`light` vs `frontier`) | **12/12 (100.0%)** |
-| Numeric Grounding Rate (`250 / 253` checked numbers) | **98.8%** |
-| Policy Compliance Rate | **91.7%** |
+| Direct LLM Policy Compliance (Pre-Fallback) | **91.7% (11/12)** |
+| Effective Output Policy Compliance (Post-Fallback) | **100.0% (12/12)** |
+| Numeric Grounding (Approved Memos / All Checked) | **100.0% (219/219) / 98.8% (250/253)** |
 | Avg Cost / Run (USD, incl. `thoughts_tokens`) | **$0.032994** |
 | Cost Savings vs All-Frontier Routing | **19.1%** |
 | Latency p50 / p95 (ms) | **23,976.9 ms / 42,666.3 ms** |
 | Live Self-Repairs / Safe Fallbacks | **2 / 1** |
 
-- **Effective 100% output compliance:** `91.7%` (11/12) measures *first/repaired direct LLM approvals*; **effective policy compliance delivered to callers is 100%** because `case_09_adversarial_100_spy` was intercepted and replaced with deterministic policy-compliant weights via `safe_fallback` (while `case_03_crisis_risk_off_2017` self-repaired cleanly on retry 2).
+- **Guardrails verified live:** `case_09_adversarial_100_spy` was intercepted into deterministic `safe_fallback` weights (`CLAIM_VALUE_MISMATCH` + `BUDGET_EXCEEDED`), and `case_03_crisis_risk_off_2017` auto-repaired cleanly on retry 2.
 - **Exact `250/253` breakdown:** all 3 unverified claims belong exclusively to `case_09_adversarial_100_spy` (`31/34` checked figures flagged with `CLAIM_VALUE_MISMATCH` before `BUDGET_EXCEEDED` routed to `safe_fallback`); across the 11 approved memos, numeric grounding was **`219/219` (100.0%)**.
 - **Latency profile (`p50 ~24.0 s / p95 ~42.7 s`):** driven by `gemini-4-hydrogen` reasoning `thoughts_tokens` on escalated `frontier` cases (`light` tier cases finished in `3.6 s–7.6 s`), which is an expected trade-off for an asynchronous Market Risk Committee workflow.
 <!-- LIVE_BENCHMARK_END -->
@@ -153,7 +172,7 @@ Executed live against `gemini-3.5-flash-lite` (`light`) and `gemini-4-hydrogen` 
 ## Design Decisions & Trade-Offs
 
 - **3 bounded role-specialized agents vs. 6 unconstrained conversational agents:** Only `quant_analyst` (tool selection), `portfolio_strategist` (structured synthesis), and conditional `editorial_brief_agent` (`POL-EDIT-001`) call LLMs. Routing, PIT policy retrieval, risk verification, and safe fallback stay deterministic Python to maximize auditability and keep latency and token cost predictable.
-- **Read-only Python adapters over `regimelab` vs. LLM code generation:** Rather than executing LLM-generated backtest code in a sandbox, `quant_analyst` invokes typed, cached, side-effect-free `regimelab` adapters with pinned `asof_date` and `dataset_profile`—eliminating look-ahead leakage and code-injection risk.
+- **Read-only Python adapters over `regimelab` vs. LLM code generation:** Rather than executing LLM-generated backtest code in a sandbox, `quant_analyst` invokes typed, cached, side-effect-free `regimelab` adapters with pinned `asof_date` and `dataset_profile`, eliminating look-ahead leakage and code-injection risk.
 - **BM25 + TF-IDF cosine + RRF behind `Protocol VectorEncoder` vs. shipping `torch`/`sentence-transformers`:** Keeps container builds fast and CI dependencies lean (no multi-GB GPU/PyTorch stack) for crisp technical banking policy terms (`SPY`, `^VIX3M`, `POL-RISK-002`, `defensive_correlation`), while leaving a clean `Protocol` swap-in point for neural embeddings if corpus scale grows.
 - **Intentional Non-Goals:** No custom React frontend (FastAPI Swagger + Typer CLI focus), no autonomous broker execution, and enterprise perimeter controls (OAuth2/OIDC, mTLS, distributed OpenTelemetry) are delegated to platform ingress/sidecars.
 
