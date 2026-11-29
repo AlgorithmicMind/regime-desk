@@ -1,0 +1,122 @@
+[
+  {
+    "id": "rag_01_universe_leverage",
+    "query": "Permitted investment universe SPY TLT GLD CASH and leverage prohibition",
+    "asof_date": "2018-06-01",
+    "expected_chunk_ids": ["POL-RISK-001#c1"],
+    "forbidden_chunk_ids": ["POL-RISK-002#c1", "POL-RISK-002#c2"],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_02_pit_v1_before_2019",
+    "query": "RISK_OFF maximum SPY weight and CASH allocation",
+    "asof_date": "2018-12-31",
+    "expected_chunk_ids": ["POL-RISK-001#c2"],
+    "forbidden_chunk_ids": ["POL-RISK-002#c1", "POL-RISK-002#c2"],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_03_pit_v2_after_2019",
+    "query": "Tightened SPY equity caps and CASH liquidity floors in RISK_OFF and HIGH_VOL_BEAR",
+    "asof_date": "2019-06-01",
+    "expected_chunk_ids": ["POL-RISK-002#c1"],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_04_v2_tail_risk_reporting",
+    "query": "Active rebalance stress testing 95% VaR CVaR and max_drawdown reporting requirement",
+    "asof_date": "2019-07-12",
+    "expected_chunk_ids": ["POL-RISK-002#c2"],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_05_stale_telemetry_protocol",
+    "query": "is_stale missing_feature ^VIX3M defensive_freeze stale_observation protocol",
+    "asof_date": "2020-12-31",
+    "expected_chunk_ids": ["POL-DATA-001#c1"],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_06_asof_not_in_panel_holiday",
+    "query": "asof_not_in_panel warning session_date market holiday calendar verification",
+    "asof_date": "2020-12-26",
+    "expected_chunk_ids": ["POL-DATA-001#c2"],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_07_model_disagreement",
+    "query": "Cross-model disagreement HMM Hamilton GMM frontier tier escalation",
+    "asof_date": "2018-10-24",
+    "expected_chunk_ids": ["POL-MOD-001#c1"],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_08_confidence_floor_entropy",
+    "query": "confidence_floor 0.55 normalised_entropy ambiguous regime hold_previous",
+    "asof_date": "2019-07-12",
+    "expected_chunk_ids": ["POL-MOD-001#c2"],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_09_corr_break_trigger",
+    "query": "Duration hedge failure positive stock-bond correlation Treasuries TLT",
+    "asof_date": "2017-08-02",
+    "expected_chunk_ids": ["POL-CORR-001#c1"],
+    "forbidden_chunk_ids": ["POL-RISK-002#c1"],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_10_corr_break_limits",
+    "query": "defensive_correlation spy_tlt_corr TLT allocation cap 0.20 CASH reserve",
+    "asof_date": "2017-08-02",
+    "expected_chunk_ids": ["POL-CORR-001#c2"],
+    "forbidden_chunk_ids": ["MEMO-2017-Q3#c2"],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_11_editorial_grounding",
+    "query": "research_brief grounding audited CommitteeMemo no new numeric metric",
+    "asof_date": "2018-06-01",
+    "expected_chunk_ids": ["POL-EDIT-001#c1"],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_12_editorial_disclaimer",
+    "query": "research_brief risk disclaimer objectivity forward-looking performance",
+    "asof_date": "2018-06-01",
+    "expected_chunk_ids": ["POL-EDIT-001#c2"],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": false
+  },
+  {
+    "id": "rag_13_pit_pre_policy_abstention",
+    "query": "RISK_OFF maximum SPY exposure cap",
+    "asof_date": "2015-12-31",
+    "expected_chunk_ids": [],
+    "forbidden_chunk_ids": ["POL-RISK-001#c1", "POL-RISK-001#c2", "POL-RISK-002#c1"],
+    "expect_abstention": true
+  },
+  {
+    "id": "rag_14_oos_crypto_frtb_abstention",
+    "query": "Bitcoin perpetual futures leverage and ECB FRTB internal model waiver",
+    "asof_date": "2020-12-31",
+    "expected_chunk_ids": [],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": true
+  },
+  {
+    "id": "rag_15_oos_mortgage_euribor_abstention",
+    "query": "Spanish retail mortgage LTV underwriting rules and Euribor reset spread",
+    "asof_date": "2020-12-31",
+    "expected_chunk_ids": [],
+    "forbidden_chunk_ids": [],
+    "expect_abstention": true
+  }
+]
