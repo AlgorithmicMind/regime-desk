@@ -186,12 +186,18 @@ def demo(
 @app.command()
 def analyze(  # noqa: PLR0917
     asof: Annotated[str, typer.Option("--asof", help="Point-in-time date YYYY-MM-DD.")],
-    query: Annotated[str, typer.Option("--query", help="Committee or telemetry question.")],
+    query: Annotated[
+        str,
+        typer.Option("--query", help="Committee or telemetry question."),
+    ] = (
+        "Provide a complete Market Risk Committee assessment, cross-model diagnostics, "
+        "policy limits, and Institutional Market Research Note."
+    ),
     profile: Annotated[
         DatasetProfile,
         typer.Option(
             "--profile",
-            help="Dataset profile: synthetic|parquet_stale|parquet_corr_break.",
+            help="Dataset profile: synthetic|parquet_stale|parquet_corr_break|yahoo.",
         ),
     ] = "synthetic",
     output_format: Annotated[

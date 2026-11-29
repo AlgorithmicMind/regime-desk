@@ -17,6 +17,7 @@ from regimelab.data.alignment import AlignedPanel, align_panel, truncate_asof
 from regimelab.data.providers.base import OHLCV_FIELDS
 from regimelab.data.providers.parquet import ParquetProvider, write_snapshot
 from regimelab.data.providers.synthetic import SyntheticProvider
+from regimelab.data.providers.yahoo import YahooProvider
 from regimelab.features import build_feature_matrix, snapshot_at
 from regimelab.features.correlation import pairwise_correlation
 from regimelab.models.base import FittedRegime, InsufficientDataError, probabilities_from_row
@@ -247,6 +248,13 @@ def ensure_parquet_fixtures(
     return stale_root, corr_root
 
 
+def _six_years_prior(asof_date: dt.date) -> dt.date:
+    try:
+        return asof_date.replace(year=asof_date.year - 6)
+    except ValueError:
+        return asof_date.replace(year=asof_date.year - 6, day=28)
+
+
 class RegimeLabService:
     """Read-only, thread-safe, in-memory cached service wrapping ``regimelab``."""
 
@@ -264,9 +272,15 @@ class RegimeLabService:
 
         self._cache_lock = threading.Lock()
         self._hamilton_lock = threading.Lock()
-        self._dataset_cache: dict[DatasetProfile, _CachedDataset] = {}
-        self._fit_cache: dict[tuple[DatasetProfile, ClassifierName, dt.date], FittedRegime] = {}
-        self._fit_locks: dict[tuple[DatasetProfile, ClassifierName, dt.date], threading.Lock] = {}
+        self._dataset_cache: dict[tuple[DatasetProfile, dt.date | None], _CachedDataset] = {}
+        self._fit_cache: dict[
+            tuple[DatasetProfile, ClassifierName, dt.date, dt.date],
+            FittedRegime,
+        ] = {}
+        self._fit_locks: dict[
+            tuple[DatasetProfile, ClassifierName, dt.date, dt.date],
+            threading.Lock,
+        ] = {}
         self._telemetry_cache: dict[
             tuple[DatasetProfile, ClassifierName, dt.date], RegimeTelemetryOutput
         ] = {}
@@ -274,13 +288,37 @@ class RegimeLabService:
             tuple[DatasetProfile, tuple[ClassifierName, ...], dt.date], ModelComparisonOutput
         ] = {}
 
-    def _get_dataset(self, dataset_profile: DatasetProfile) -> _CachedDataset:
+    def _get_dataset(
+        self,
+        dataset_profile: DatasetProfile,
+        *,
+        asof_date: dt.date | None = None,
+    ) -> _CachedDataset:
+        ds_key: tuple[DatasetProfile, dt.date | None] = (
+            ("yahoo", asof_date) if dataset_profile == "yahoo" else (dataset_profile, None)
+        )
         with self._cache_lock:
-            cached = self._dataset_cache.get(dataset_profile)
+            cached = self._dataset_cache.get(ds_key)
             if cached is not None:
                 return cached
 
-        if dataset_profile == "synthetic":
+        if dataset_profile == "yahoo":
+            if asof_date is None:
+                msg = "asof_date is required when dataset_profile='yahoo'"
+                raise ValueError(msg)
+            settings = build_regimelab_settings(
+                provider="yfinance",
+                cache_dir=self._cache_dir / "yahoo",
+                artifacts_dir=self._cache_dir / "artifacts_unused",
+                start=_six_years_prior(asof_date),
+                end=asof_date,
+            )
+            raw = YahooProvider().fetch(
+                settings.data.all_symbols,
+                settings.data.start,
+                settings.data.end,
+            )
+        elif dataset_profile == "synthetic":
             settings = build_regimelab_settings(
                 provider="synthetic",
                 cache_dir=self._cache_dir,
@@ -333,8 +371,8 @@ class RegimeLabService:
             spy_tlt_corr_series=spy_tlt_corr_series,
         )
         with self._cache_lock:
-            self._dataset_cache.setdefault(dataset_profile, dataset)
-            return self._dataset_cache[dataset_profile]
+            self._dataset_cache.setdefault(ds_key, dataset)
+            return self._dataset_cache[ds_key]
 
     def _get_or_fit_model(
         self,
@@ -344,7 +382,12 @@ class RegimeLabService:
         classifier: ClassifierName,
         train_end: pd.Timestamp,
     ) -> tuple[FittedRegime, bool]:
-        cache_key = (dataset_profile, classifier, train_end.date())
+        cache_key = (
+            dataset_profile,
+            classifier,
+            dataset.settings.data.start,
+            train_end.date(),
+        )
         with self._cache_lock:
             cached = self._fit_cache.get(cache_key)
             if cached is not None:
@@ -423,7 +466,7 @@ class RegimeLabService:
             if cached_tel is not None:
                 return cached_tel.model_copy(update={"cache_hit": True})
 
-        dataset = self._get_dataset(dataset_profile)
+        dataset = self._get_dataset(dataset_profile, asof_date=asof_date)
         fit, observed, cache_hit = self._resolve_walkforward_fit(
             dataset_profile=dataset_profile,
             dataset=dataset,
@@ -549,7 +592,7 @@ class RegimeLabService:
             if cached_cmp is not None:
                 return cached_cmp.model_copy(update={"cache_hit": True})
 
-        dataset = self._get_dataset(dataset_profile)
+        dataset = self._get_dataset(dataset_profile, asof_date=asof_date)
 
         snapshots: list[ClassifierSnapshot] = []
         active_regimes: list[tuple[ClassifierName, MarketRegime]] = []
@@ -639,7 +682,7 @@ class RegimeLabService:
             msg = f"lookback_days must be >= 2, got {lookback_days}"
             raise ValueError(msg)
 
-        dataset = self._get_dataset(dataset_profile)
+        dataset = self._get_dataset(dataset_profile, asof_date=asof_date)
         settings = dataset.settings
         risk_assets = tuple(settings.data.risk_assets)
         allowed_keys = set(risk_assets) | {"CASH"}
@@ -715,10 +758,6 @@ class RegimeLabService:
                 proposed_bt.metrics.max_drawdown - default_bt.metrics.max_drawdown
             ),
         )
-
-
-def __getattr__(name: str) -> Any:  # pragma: no cover
-    raise AttributeError(name)
 
 
 __all__ = [

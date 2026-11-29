@@ -167,6 +167,8 @@ def load_policy_corpus(corpus_dir: Path) -> tuple[PolicyChunk, ...]:
         title = str(meta["title"])
         doc_type = str(meta["doc_type"])
         effective_date = coerce_asof_date(meta["effective_date"])
+        raw_superseded = meta.get("superseded_date") or meta.get("valid_to")
+        superseded_date = coerce_asof_date(raw_superseded) if raw_superseded is not None else None
 
         sections = _split_markdown_sections(body)
         for idx, section in enumerate(sections, start=1):
@@ -177,6 +179,7 @@ def load_policy_corpus(corpus_dir: Path) -> tuple[PolicyChunk, ...]:
                     doc_id=doc_id,
                     title=title,
                     effective_date=effective_date,
+                    superseded_date=superseded_date,
                     doc_type=doc_type,
                     content=sanitized,
                     injection_suspected=injection_flagged,
@@ -273,6 +276,7 @@ class HybridPolicyRetriever:
             chunk
             for chunk in self._chunks
             if chunk.effective_date <= asof
+            and (chunk.superseded_date is None or asof < chunk.superseded_date)
             and (allowed_types is None or chunk.doc_type in allowed_types)
         )
         if not eligible:

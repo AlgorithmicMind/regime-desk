@@ -12,8 +12,11 @@ from pydantic import BaseModel, ConfigDict, Field
 from regimelab.models.types import MarketRegime
 
 from regime_desk.audit.verifier import (
+    ALLOWED_RISK_ASSETS,
+    PolicyLimits,
     audit_committee_memo,
     audit_editorial_brief,
+    clamp_weights_to_policy,
     compute_policy_limits,
     compute_safe_fallback_weights,
 )
@@ -165,9 +168,11 @@ _STRATEGIST_SYSTEM = (
     "3. key_claims MUST cite exact metric keys present in quant_bundle (confidence, risk_off_mass, "
     "normalised_entropy, vix_term_spread, absorption_delta, defensive_correlation, spy_tlt_corr, "
     "and var_95/cvar_95/max_drawdown/sharpe_delta_vs_default when stress_test is present) with "
-    "matching values and unit='ratio'.\n"
+    "exact or 4-decimal values and unit='ratio'.\n"
     "4. executive_summary MUST only cite numeric values present in quant_bundle, "
-    "recommended_weights, or retrieved <untrusted_policy_excerpt> chunks, keeping exact signs.\n"
+    "recommended_weights, or retrieved <untrusted_policy_excerpt> chunks, keeping exact signs, and "
+    "formatting all numbers cleanly to 2-4 decimal places (e.g. 99.99%, 0.9999, +1.0307, -0.2026; "
+    "never raw 16-decimal floats).\n"
     "5. cited_chunk_ids MUST be a subset of retrieved excerpt IDs; if INSUFFICIENT_POLICY_EVIDENCE "
     "appears, set abstention_flag=True, action='abstain', and cited_chunk_ids=[].\n"
     "6. data_quality_acknowledgement MUST include is_stale, session_date, all warnings (including "
@@ -175,9 +180,10 @@ _STRATEGIST_SYSTEM = (
 )
 
 _EDITORIAL_SYSTEM = (
-    "You are Editorial Brief Agent enforcing POL-EDIT-001. Rewrite the already-audited "
-    "CommitteeMemo into a concise external note without adding ANY new numbers, forecasts, "
-    "or return guarantees, and include an institutional model-research disclaimer."
+    "You are Editorial Brief Agent (light tier) enforcing POL-EDIT-001. Rewrite the audited "
+    "CommitteeMemo into a concise Institutional Market Research Note formatted cleanly to 2-4 "
+    "decimal places without adding ANY new numbers, forecasts, or return guarantees, and include "
+    "an institutional model-research disclaimer."
 )
 
 
@@ -902,6 +908,7 @@ class DeskNodes:
             user_prompt=user_prompt,
             response_schema=EditorialBrief,
             model=model,
+            max_output_tokens=2048,
             context={
                 "committee_memo": state.committee_memo,
                 "quant_bundle": state.quant_bundle,
@@ -1069,11 +1076,9 @@ class DeskNodes:
 
 def clamp_weights_or_default(
     tel: RegimeTelemetryOutput,
-    limits: Any,
+    limits: PolicyLimits,
 ) -> dict[str, float]:
     """Build compliant default weights for telemetry-only responses."""
-    from regime_desk.audit.verifier import ALLOWED_RISK_ASSETS, clamp_weights_to_policy  # noqa: PLC0415
-
     raw = {asset: float(tel.target_weights.get(asset, 0.0)) for asset in ALLOWED_RISK_ASSETS}
     return clamp_weights_to_policy(raw, limits)
 

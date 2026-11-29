@@ -441,6 +441,17 @@ def _check_invariants_i1_pit(
             for chunk in rag_result.chunks
             if chunk.effective_date > asof_date
         )
+        violations.extend(
+            AuditViolation(
+                code="PIT_SUPERSEDED_POLICY_LEAK",
+                severity="hard_block",
+                message=f"Policy chunk {chunk.chunk_id} was superseded on or before asof_date.",
+                expected=f"superseded_date > {asof_date.isoformat()}",
+                found=chunk.superseded_date.isoformat(),
+            )
+            for chunk in rag_result.chunks
+            if chunk.superseded_date is not None and chunk.superseded_date <= asof_date
+        )
     violations.extend(
         AuditViolation(
             code="PIT_MEMORY_LEAK",

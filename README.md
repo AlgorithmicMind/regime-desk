@@ -82,11 +82,18 @@ uv run --extra llm regime-desk analyze --asof 2017-08-02 --query "Crisis SPY lim
 uv run --extra llm regime-desk eval --live
 ```
 
+Optional live Yahoo Finance market telemetry (`--profile yahoo` uses a 6-year trailing window ending at `--asof`; `pytest`, `evals`, and CI remain 100% deterministic offline):
+
+```bash
+# Set REGIME_DESK_MAX_COST_USD=0.10 when combining frontier analysis with research_brief
+uv run --extra llm regime-desk analyze --asof 2026-11-29 --profile yahoo --format research_brief --live
+```
+
 ---
 
 ## Evaluation & Benchmarks
 
-Evaluation strictly separates **real deterministic component metrics** (`HybridPolicyRetriever` and Python `risk_auditor`), **offline contract checks** (`ScriptedMockLLM`), and **live Gemini runs** (`GeminiLLMClient`). Mock responses are never presented as LLM accuracy.
+Evaluation strictly separates **real deterministic component metrics** (`HybridPolicyRetriever` and Python `risk_auditor`), **offline contract checks** (`ScriptedMockLLM`, saved in [evals/offline_report.json](evals/offline_report.json)), and **live Gemini runs** (`GeminiLLMClient`). Mock responses are never presented as LLM accuracy.
 
 ### 1. Real PIT Hybrid RAG Benchmark (Offline Policy Corpus, 15 Queries)
 

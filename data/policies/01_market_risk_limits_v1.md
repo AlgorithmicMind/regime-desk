@@ -2,6 +2,7 @@
 doc_id: POL-RISK-001
 title: Market Risk Regime Allocation Limits (v1)
 effective_date: 2016-01-01
+superseded_date: 2019-01-01
 doc_type: risk_policy
 tags: [limits, allocation, equity_cap, universe]
 ---

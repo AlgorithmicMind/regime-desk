@@ -8,7 +8,7 @@ from typing import Literal
 from pydantic import BaseModel, ConfigDict, Field
 from regimelab.models.types import MarketRegime
 
-DatasetProfile = Literal["synthetic", "parquet_stale", "parquet_corr_break"]
+DatasetProfile = Literal["synthetic", "parquet_stale", "parquet_corr_break", "yahoo"]
 ClassifierName = Literal["hmm", "hamilton", "gmm"]
 IntentType = Literal[
     "telemetry_only",
@@ -146,6 +146,7 @@ class PolicyChunk(_FrozenModel):
     doc_id: str
     title: str
     effective_date: dt.date
+    superseded_date: dt.date | None = None
     doc_type: str
     content: str
     bm25_score: float = 0.0

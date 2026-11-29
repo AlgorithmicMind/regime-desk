@@ -137,9 +137,12 @@ def build_regimelab_settings(
     which takes highest precedence in ``regimelab.settings.Settings`` so host
     ``REGIMELAB_*`` variables or local TOML files cannot leak into runs.
     """
-    provider_literal: Literal["parquet", "synthetic"] = (
-        "parquet" if provider == "parquet" else "synthetic"
-    )
+    if provider in ("yahoo", "yfinance"):
+        provider_literal: Literal["parquet", "synthetic", "yfinance"] = "yfinance"
+    elif provider == "parquet":
+        provider_literal = "parquet"
+    else:
+        provider_literal = "synthetic"
     data_cfg = DataSettings(
         provider=provider_literal,
         start=start,

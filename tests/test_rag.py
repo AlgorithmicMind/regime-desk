@@ -44,6 +44,7 @@ def test_strict_pit_no_future_policy_leakage(policy_corpus_dir: Path) -> None:
     assert mid_2019.sufficient_evidence is True
     doc_ids_mid = {chunk.doc_id for chunk in mid_2019.chunks}
     assert "POL-RISK-002" in doc_ids_mid
+    assert "POL-RISK-001" not in doc_ids_mid
     assert "MEMO-2019-Q3" not in doc_ids_mid
     assert all(chunk.effective_date <= dt.date(2019, 7, 12) for chunk in mid_2019.chunks)
 
